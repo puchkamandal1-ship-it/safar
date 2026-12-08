@@ -1,6 +1,7 @@
 import '../lib/data/cities.dart';
 import '../lib/data/curated.dart';
 import '../lib/data/foods.dart';
+import '../lib/data/photos.dart';
 import '../lib/logic/planner.dart';
 import '../lib/models/trip.dart';
 
@@ -89,6 +90,18 @@ void main() {
   expect(findCity('Raipur') != null, 'Raipur city DB me hai');
   expect(foodsForCity('Raipur').isNotEmpty, 'Raipur ka famous khana hai');
   expect(foodsForCity('Delhi').length >= 4, 'Delhi ka famous khana hai');
+  expect(
+    kCityPhotos['raipur']?.endsWith('raipur.jpg') ?? false,
+    'Raipur photo hai',
+  );
+  expect(
+    spotPhoto('Raipur', 'Chitrakote Falls') != null,
+    'Chitrakote photo hai',
+  );
+  expect(
+    spotPhoto('Jaipur', 'City Palace') == null,
+    'Jaipur City Palace me Udaipur wali photo nahi',
+  );
   expect(
     foodsForCity('KoiAjeebSheharXYZ').isEmpty,
     'bina list wala shehar khali',

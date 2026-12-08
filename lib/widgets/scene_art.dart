@@ -12,6 +12,7 @@ class SceneArt extends StatelessWidget {
   final double height;
   final BorderRadius borderRadius;
   final bool showTitle;
+  final String? photoAsset;
 
   const SceneArt({
     super.key,
@@ -22,6 +23,7 @@ class SceneArt extends StatelessWidget {
     this.height = 150,
     this.borderRadius = const BorderRadius.all(Radius.circular(18)),
     this.showTitle = true,
+    this.photoAsset,
   });
 
   @override
@@ -34,7 +36,17 @@ class SceneArt extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            CustomPaint(painter: _ScenePainter(kind)),
+            if (photoAsset != null)
+              Positioned.fill(
+                child: Image.asset(
+                  photoAsset!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      CustomPaint(painter: _ScenePainter(kind)),
+                ),
+              )
+            else
+              CustomPaint(painter: _ScenePainter(kind)),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

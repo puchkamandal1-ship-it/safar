@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/cities.dart';
 import '../data/curated.dart';
+import '../data/photos.dart';
 import '../format.dart';
 import '../logic/planner.dart';
 import '../models/trip.dart';
@@ -643,6 +644,9 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             SceneArt(
               kind: trip.scene,
+              photoAsset: trip.stops.isEmpty
+                  ? null
+                  : kCityPhotos[trip.stops.first.city.toLowerCase()],
               title: trip.routeLabel,
               tag: tag,
               emoji: trip.emoji,
@@ -1334,6 +1338,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             SceneArt(
               kind: dest.scene,
+              photoAsset: kCityPhotos[dest.city.toLowerCase()],
               title: dest.city,
               tag: dest.category,
               emoji: dest.emoji,
@@ -1683,6 +1688,9 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           SceneArt(
             kind: trip.scene,
+            photoAsset: trip.stops.isEmpty
+                ? null
+                : kCityPhotos[trip.stops.first.city.toLowerCase()],
             title: trip.routeLabel,
             tag: trip.tags.first,
             emoji: trip.emoji,

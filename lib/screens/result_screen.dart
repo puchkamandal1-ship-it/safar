@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/cities.dart';
 import '../data/foods.dart';
+import '../data/photos.dart';
 import '../format.dart';
 import '../models/trip.dart';
 import '../services/pdf_service.dart';
@@ -1253,14 +1254,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(
-                        Icons.place_rounded,
-                        size: 13,
-                        color: kAccent,
-                      ),
-                    ),
+                    _spotLeading(city, spot),
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
@@ -1337,6 +1331,38 @@ class _ResultScreenState extends State<ResultScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _spotLeading(String city, String spot) {
+    final photo = spotPhoto(city, spot);
+    if (photo == null) {
+      return Container(
+        width: 34,
+        height: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: kCream,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const Icon(Icons.place_rounded, size: 16, color: kAccent),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: Image.asset(
+        photo,
+        width: 52,
+        height: 52,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: 52,
+          height: 52,
+          color: kCream,
+          alignment: Alignment.center,
+          child: const Icon(Icons.place_rounded, size: 18, color: kAccent),
+        ),
       ),
     );
   }

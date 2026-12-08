@@ -1,0 +1,55 @@
+Safar app photos — source: Wikimedia Commons (see each page for license).
+
+alappuzha: File:Alappuzha Backwaters.jpg — https://commons.wikimedia.org/wiki/File:Alappuzha_Backwaters.jpg
+darjeeling: File:Chowrasta in Darjeeling, India.jpg — https://commons.wikimedia.org/wiki/File:Chowrasta_in_Darjeeling,_India.jpg
+goa: File:Beach shack at sunset, Palolem, Goa.jpg — https://commons.wikimedia.org/wiki/File:Beach_shack_at_sunset,_Palolem,_Goa.jpg
+hampi: File:Complex of Virupaksha Temple, Hampi (01).jpg — https://commons.wikimedia.org/wiki/File:Complex_of_Virupaksha_Temple,_Hampi_(01).jpg
+jaipur: File:20191218, Hawa Mahal (The Palace of Winds) in Jaipur, 1128 9119.jpg — https://commons.wikimedia.org/wiki/File:20191218,_Hawa_Mahal_(The_Palace_of_Winds)_in_Jaipur,_1128_9119.jpg
+jaisalmer: File:Jaisalmer Fort (Sonar Qila or Golden Fort) Viewed from the North at Sunrise.jpg — https://commons.wikimedia.org/wiki/File:Jaisalmer_Fort_(Sonar_Qila_or_Golden_Fort)_Viewed_from_the_North_at_Sunrise.jpg
+kochi: File:Chinese Fishing Net Raising Birds Sunrise Ashtamudi Kollam Mar22 A7C 01784.jpg — https://commons.wikimedia.org/wiki/File:Chinese_Fishing_Net_Raising_Birds_Sunrise_Ashtamudi_Kollam_Mar22_A7C_01784.jpg
+leh: File:Blue Pangong lake, Ladakh.jpg — https://commons.wikimedia.org/wiki/File:Blue_Pangong_lake,_Ladakh.jpg
+manali: File:Grass Deodar Monsoon Mist Manali Sep20 R16 04026.jpg — https://commons.wikimedia.org/wiki/File:Grass_Deodar_Monsoon_Mist_Manali_Sep20_R16_04026.jpg
+munnar: File:1 aerial view of Munnar Tea Gardens Kerala India 2016.jpg — https://commons.wikimedia.org/wiki/File:1_aerial_view_of_Munnar_Tea_Gardens_Kerala_India_2016.jpg
+pondicherry: File:Beach Promenade, Pondicherry, India.jpg — https://commons.wikimedia.org/wiki/File:Beach_Promenade,_Pondicherry,_India.jpg
+port-blair: File:Cellular Jail, Andaman, Port Blair, India.jpg — https://commons.wikimedia.org/wiki/File:Cellular_Jail,_Andaman,_Port_Blair,_India.jpg
+raipur: File:Chitrakoot Falls, Jagdalpur, Chattisgarh.jpg — https://commons.wikimedia.org/wiki/File:Chitrakoot_Falls,_Jagdalpur,_Chattisgarh.jpg
+rishikesh: File:A monkey crossing the Laxman Jhula bridge, Uttarakhand.jpg — https://commons.wikimedia.org/wiki/File:A_monkey_crossing_the_Laxman_Jhula_bridge,_Uttarakhand.jpg
+shimla: File:Bird eye View of Mall Road , Shimla.jpg — https://commons.wikimedia.org/wiki/File:Bird_eye_View_of_Mall_Road_,_Shimla.jpg
+spot-alappuzha-beach: File:Alappuzha Beach.jpg — https://commons.wikimedia.org/wiki/File:Alappuzha_Beach.jpg
+spot-amber-fort: File:20191219 Amber Fort, Amer, Jaipur 1019 9533.jpg — https://commons.wikimedia.org/wiki/File:20191219_Amber_Fort,_Amer,_Jaipur_1019_9533.jpg
+spot-auroville: File:... Matrimandir, Auroville (49128226567).jpg — https://commons.wikimedia.org/wiki/File:..._Matrimandir,_Auroville_(49128226567).jpg
+spot-backwater-houseboat: File:Alappuzha 04.jpg — https://commons.wikimedia.org/wiki/File:Alappuzha_04.jpg
+spot-baga-beach: File:Baga Beach, Calangute, Goa.jpg — https://commons.wikimedia.org/wiki/File:Baga_Beach,_Calangute,_Goa.jpg
+spot-cellular-jail: File:Cellular Jail, Andaman, Port Blair, India.jpg — https://commons.wikimedia.org/wiki/File:Cellular_Jail,_Andaman,_Port_Blair,_India.jpg
+spot-chinese-fishing-nets: File:Chinese Fishing Net Raising Birds Sunrise Ashtamudi Kollam Mar22 A7C 01784.jpg — https://commons.wikimedia.org/wiki/File:Chinese_Fishing_Net_Raising_Birds_Sunrise_Ashtamudi_Kollam_Mar22_A7C_01784.jpg
+spot-chitrakote-falls: File:Chitrakot waterfalls.JPG — https://commons.wikimedia.org/wiki/File:Chitrakot_waterfalls.JPG
+spot-city-palace-udaipur: File:20191207 City Palace, Mohan Temple and Lake Pichola, Udaipur, 1523 7262.jpg — https://commons.wikimedia.org/wiki/File:20191207_City_Palace,_Mohan_Temple_and_Lake_Pichola,_Udaipur,_1523_7262.jpg
+spot-dudhsagar-falls: File:Dudhsagar Falls, Goa (51821730751).jpg — https://commons.wikimedia.org/wiki/File:Dudhsagar_Falls,_Goa_(51821730751).jpg
+spot-eravikulam-national-park: File:Eravikulam National Park-WUS07186.jpg — https://commons.wikimedia.org/wiki/File:Eravikulam_National_Park-WUS07186.jpg
+spot-fort-kochi: File:Fort Kochi - Fisher - 1.jpg — https://commons.wikimedia.org/wiki/File:Fort_Kochi_-_Fisher_-_1.jpg
+spot-ganga-aarti-dashashwamedh: File:Aarti, Ganga Aarti at Dashashwamedh Ghat, Varanasi.jpg — https://commons.wikimedia.org/wiki/File:Aarti,_Ganga_Aarti_at_Dashashwamedh_Ghat,_Varanasi.jpg
+spot-hadimba-temple: File:Hidimba Devi Temple, Dhungri Manali.jpg — https://commons.wikimedia.org/wiki/File:Hidimba_Devi_Temple,_Dhungri_Manali.jpg
+spot-hawa-mahal: File:20191218, Hawa Mahal (The Palace of Winds) in Jaipur, 1128 9119.jpg — https://commons.wikimedia.org/wiki/File:20191218,_Hawa_Mahal_(The_Palace_of_Winds)_in_Jaipur,_1128_9119.jpg
+spot-india-gate: File:Amar Jawan Jyoti at India Gate.jpg — https://commons.wikimedia.org/wiki/File:Amar_Jawan_Jyoti_at_India_Gate.jpg
+spot-jaisalmer-fort: File:Corner Battlements Jaisalmer Fort Dec14 DSC 6282.jpg — https://commons.wikimedia.org/wiki/File:Corner_Battlements_Jaisalmer_Fort_Dec14_DSC_6282.jpg
+spot-kashi-vishwanath: File:Nepali looking building at Kashi Vishwanath Temple at Night.jpg — https://commons.wikimedia.org/wiki/File:Nepali_looking_building_at_Kashi_Vishwanath_Temple_at_Night.jpg
+spot-lake-pichola: File:20191207 Brzeg jeziora Pichola w Udajpurze 1416 7173.jpg — https://commons.wikimedia.org/wiki/File:20191207_Brzeg_jeziora_Pichola_w_Udajpurze_1416_7173.jpg
+spot-laxman-jhula: File:A monkey crossing the Laxman Jhula bridge, Uttarakhand.jpg — https://commons.wikimedia.org/wiki/File:A_monkey_crossing_the_Laxman_Jhula_bridge,_Uttarakhand.jpg
+spot-mall-road: File:Bird eye View of Mall Road , Shimla.jpg — https://commons.wikimedia.org/wiki/File:Bird_eye_View_of_Mall_Road_,_Shimla.jpg
+spot-nandan-van: File:Asiatic Lion (Panthere leo persica).jpg — https://commons.wikimedia.org/wiki/File:Asiatic_Lion_(Panthere_leo_persica).jpg
+spot-nubra-valley: File:A road in Nubra Valley, Leh, Ladakh (2016).jpg — https://commons.wikimedia.org/wiki/File:A_road_in_Nubra_Valley,_Leh,_Ladakh_(2016).jpg
+spot-pangong-lake: File:Blue Pangong lake, Ladakh.jpg — https://commons.wikimedia.org/wiki/File:Blue_Pangong_lake,_Ladakh.jpg
+spot-promenade-beach: File:A camel on the beach in Puducherry, Tamil Nadu, India.jpg — https://commons.wikimedia.org/wiki/File:A_camel_on_the_beach_in_Puducherry,_Tamil_Nadu,_India.jpg
+spot-radhanagar-beach: File:Havelock Island, Radhanagar Beach, Andaman Islands.jpg — https://commons.wikimedia.org/wiki/File:Havelock_Island,_Radhanagar_Beach,_Andaman_Islands.jpg
+spot-red-fort: File:20191203 Czerwony Fort w Delhi 0528 6405 DxO.jpg — https://commons.wikimedia.org/wiki/File:20191203_Czerwony_Fort_w_Delhi_0528_6405_DxO.jpg
+spot-river-rafting: File:A rafting camp on the banks of Ganga.JPG — https://commons.wikimedia.org/wiki/File:A_rafting_camp_on_the_banks_of_Ganga.JPG
+spot-sam-sand-dunes: File:Camels at Sam sand dunes, Jaisalmer (44753465845).jpg — https://commons.wikimedia.org/wiki/File:Camels_at_Sam_sand_dunes,_Jaisalmer_(44753465845).jpg
+spot-solang-valley: File:A view of solang valley on the way to rohtang pass.jpg — https://commons.wikimedia.org/wiki/File:A_view_of_solang_valley_on_the_way_to_rohtang_pass.jpg
+spot-tea-gardens: File:Munnar - Lockhart tea plantation.jpg — https://commons.wikimedia.org/wiki/File:Munnar_-_Lockhart_tea_plantation.jpg
+spot-the-ridge: File:A beautiful building on the ridge, Shimla.jpg — https://commons.wikimedia.org/wiki/File:A_beautiful_building_on_the_ridge,_Shimla.jpg
+spot-tiger-hill-sunrise: File:2024-03-14 The Road to Tiger Hill, Darjeeling 1.jpg — https://commons.wikimedia.org/wiki/File:2024-03-14_The_Road_to_Tiger_Hill,_Darjeeling_1.jpg
+spot-toy-train: File:Darjeeling Himalayan Railway,toy train (1).jpg — https://commons.wikimedia.org/wiki/File:Darjeeling_Himalayan_Railway,toy_train_(1).jpg
+spot-virupaksha-temple: File:Complex of Virupaksha Temple, Hampi (01).jpg — https://commons.wikimedia.org/wiki/File:Complex_of_Virupaksha_Temple,_Hampi_(01).jpg
+spot-vittala-temple: File:Hampi - Vittala Temple - Entrance Gopuram.jpg — https://commons.wikimedia.org/wiki/File:Hampi_-_Vittala_Temple_-_Entrance_Gopuram.jpg
+udaipur: File:20191207 City Palace, Mohan Temple and Lake Pichola, Udaipur, 1523 7262.jpg — https://commons.wikimedia.org/wiki/File:20191207_City_Palace,_Mohan_Temple_and_Lake_Pichola,_Udaipur,_1523_7262.jpg
+varanasi: File:Bathing ghats, Ganges, Varanasi, October 2000 (23121567501).jpg — https://commons.wikimedia.org/wiki/File:Bathing_ghats,_Ganges,_Varanasi,_October_2000_(23121567501).jpg
