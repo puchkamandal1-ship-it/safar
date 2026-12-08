@@ -149,4 +149,5 @@ assets/fonts/               Fraunces + Inter (offline bundle)
 - Booking.com / MakeMyTrip affiliate links se commission
 - Cloud backup (optional — bina login ke bhi local-first)
 - Offline maps
-- Play Store ke liye apna signing key (abhi debug key se build hota hai)
+- Play Store ke liye alag release signing key (abhi fixed debug key use hoti hai,
+  isliye naye APK purane app par seedha update ho jate hain — `signing/debug.keystore.b64`)

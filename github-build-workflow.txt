@@ -65,6 +65,12 @@ jobs:
         continue-on-error: true
         run: flutter analyze
 
+      - name: Fixed signing key lagao (har APK ek hi key se sign hoga)
+        run: |
+          mkdir -p ~/.android
+          base64 -d signing/debug.keystore.b64 > ~/.android/debug.keystore
+          ls -lh ~/.android/debug.keystore
+
       - name: APK build
         run: flutter build apk --release --split-per-abi
 
