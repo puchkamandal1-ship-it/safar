@@ -4,7 +4,9 @@ Ek Android app (Flutter): **kahan se → kahan jana hai → kitne din** daalo, a
 
 - **Multi-city:** ek trip me 3-4 shehar (jaise Delhi → Jaipur → Udaipur → Delhi), har shehar ke alag din
 - Rasta aur distance (live road distance jab internet ho), Google Maps route button
-- Bus / train / cab / flight — sabka kharcha aur time, best option highlighted
+- Bike / car / bus / train / flight — sab options hamesha dikhte hain;
+  jo is doori par nahi chal sakta wo "Not available" (grey) hota hai,
+  baaki me se khud select karo, budget turant badalta hai
 - **Booking links:** redBus, IRCTC, Uber/Ola, Google Flights, MakeMyTrip — tap karke book karo
 - Hotel ka estimate (area, per night, kitni raat) + Google hotels / MakeMyTrip links
 - Khana, local taxi, ghumne ka kharcha, buffer — total budget + per person

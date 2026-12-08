@@ -75,9 +75,13 @@ class _ResultScreenState extends State<ResultScreen> {
     final legs = <PlanLeg>[];
     for (var i = 0; i < plan.legs.length; i++) {
       final leg = plan.legs[i];
-      final sel = i < _selected.length && leg.options.isNotEmpty
+      var sel = i < _selected.length && leg.options.isNotEmpty
           ? _selected[i].clamp(0, leg.options.length - 1)
           : leg.recommendedIndex;
+      // Kabhi bhi Not available option select nahi hona chahiye.
+      if (leg.options.isNotEmpty && !leg.options[sel].available) {
+        sel = leg.recommendedIndex;
+      }
       if (sel != leg.recommendedIndex) changed = true;
       if (!leg.options.isEmpty) {
         selectedTransport += leg.options[sel].oneWayCost;
@@ -125,7 +129,8 @@ class _ResultScreenState extends State<ResultScreen> {
   void _selectOption(int legIndex, int optionIndex) {
     if (legIndex < 0 ||
         legIndex >= _selected.length ||
-        _selected[legIndex] == optionIndex) {
+        _selected[legIndex] == optionIndex ||
+        !plan.legs[legIndex].options[optionIndex].available) {
       return;
     }
     setState(() => _selected[legIndex] = optionIndex);
@@ -582,9 +587,9 @@ class _ResultScreenState extends State<ResultScreen> {
   // ---------------------------------------------------------------- transport
   String _transportSubtitle() {
     if (plan.legs.length <= 1) {
-      return 'Kisi card par tap karo — wahi transport select hoga';
+      return 'Tap karke transport chuno — grey card Not available hai';
     }
-    return '${plan.legs.length} leg — har leg ke liye apna transport chuno';
+    return '${plan.legs.length} leg — har leg par available transport chuno';
   }
 
   List<Widget> _allLegs(BuildContext context) {
@@ -639,13 +644,16 @@ class _ResultScreenState extends State<ResultScreen> {
     int index,
   ) {
     final option = leg.options[index];
-    final isBest = index == leg.recommendedIndex;
+    final available = option.available;
+    final isBest = available && index == leg.recommendedIndex;
     final isSelected =
-        legIndex < _selected.length && _selected[legIndex] == index;
+        available &&
+        legIndex < _selected.length &&
+        _selected[legIndex] == index;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: available ? Colors.white : const Color(0xFFF4F1E9),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isSelected ? kBrand : kLine,
@@ -657,7 +665,7 @@ class _ResultScreenState extends State<ResultScreen> {
         child: ExpansionTile(
           key: ValueKey('opt-$legIndex-$index'),
           onExpansionChanged: (expanded) {
-            if (expanded) _selectOption(legIndex, index);
+            if (expanded && available) _selectOption(legIndex, index);
           },
           tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -668,10 +676,17 @@ class _ResultScreenState extends State<ResultScreen> {
             height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFE8F3EE) : kCream,
+              color: isSelected
+                  ? const Color(0xFFE8F3EE)
+                  : available
+                  ? kCream
+                  : const Color(0xFFEAE4D6),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(option.emoji, style: const TextStyle(fontSize: 20)),
+            child: Opacity(
+              opacity: available ? 1 : 0.45,
+              child: Text(option.emoji, style: const TextStyle(fontSize: 20)),
+            ),
           ),
           title: Row(
             children: [
@@ -680,12 +695,34 @@ class _ResultScreenState extends State<ResultScreen> {
                   option.mode,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
+                    color: available ? kInk : kMuted,
                   ),
                 ),
               ),
+              if (!available) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFBE9E4),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'Not available',
+                    style: TextStyle(
+                      color: Color(0xFFB3261E),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
               if (isBest) ...[
                 const SizedBox(width: 6),
                 Container(
@@ -725,34 +762,78 @@ class _ResultScreenState extends State<ResultScreen> {
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              '${money(option.oneWayCost)} one-way (sabke liye) • ${option.durationText}',
-              style: const TextStyle(fontSize: 12, color: kMuted),
+              available
+                  ? '${money(option.oneWayCost)} one-way (sabke liye) • ${option.durationText}'
+                  : 'Is doori par available nahi',
+              style: TextStyle(
+                fontSize: 12,
+                color: available ? kMuted : const Color(0xFFB3261E),
+                fontWeight: available ? FontWeight.normal : FontWeight.w600,
+              ),
             ),
           ),
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SizedBox(
+            if (!available) ...[
+              Container(
                 width: double.infinity,
-                height: 42,
-                child: FilledButton.icon(
-                  onPressed: isSelected
-                      ? null
-                      : () => _selectOption(legIndex, index),
-                  icon: Icon(
-                    isSelected
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    size: 17,
-                  ),
-                  label: Text(
-                    isSelected
-                        ? 'Ye transport chuna gaya hai'
-                        : 'Ye transport chuno',
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFBF0E9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '❌ Is route par available nahi',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFB3261E),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      option.unavailableReason,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF7A4A35),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Upar ke available options me se apna transport chuno — poora kharcha usi se judega.',
+                      style: TextStyle(fontSize: 11, color: kMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (available)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 42,
+                  child: FilledButton.icon(
+                    onPressed: isSelected
+                        ? null
+                        : () => _selectOption(legIndex, index),
+                    icon: Icon(
+                      isSelected
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 17,
+                    ),
+                    label: Text(
+                      isSelected
+                          ? 'Ye transport chuna gaya hai'
+                          : 'Ye transport chuno',
+                    ),
                   ),
                 ),
               ),
-            ),
             ...option.steps.map(
               (step) => Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -774,22 +855,23 @@ class _ResultScreenState extends State<ResultScreen> {
                 ),
               ),
             ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF8EC),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                option.note,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: Color(0xFF8A6321),
-                  height: 1.35,
+            if (available)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8EC),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  option.note,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF8A6321),
+                    height: 1.35,
+                  ),
                 ),
               ),
-            ),
             if (option.links.isNotEmpty) ...[
               const SizedBox(height: 10),
               const Text(

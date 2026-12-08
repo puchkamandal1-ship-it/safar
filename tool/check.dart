@@ -198,8 +198,45 @@ void main() {
 
   // ------------------------------------------------ booking links
   expect(
-    jaipur.legs.every((leg) => leg.options.every((o) => o.links.isNotEmpty)),
-    'har transport option me booking link',
+    jaipur.legs.every(
+      (leg) => leg.options
+          .where((o) => o.available)
+          .every((o) => o.links.isNotEmpty),
+    ),
+    'har available transport option me booking link',
+  );
+
+  // ------------------------------------------------ transport availability
+  TransportOption byEmoji(TripPlan plan, String emoji) =>
+      plan.legs.first.options.firstWhere((o) => o.emoji == emoji);
+  expect(jaipur.legs.first.options.length == 5, '5 transport options hamesha');
+  expect(byEmoji(jaipur, '🏍️').available, 'Delhi-Jaipur bike available');
+  expect(byEmoji(jaipur, '🚗').available, 'Delhi-Jaipur car available');
+  expect(byEmoji(jaipur, '🚌').available, 'Delhi-Jaipur bus available');
+  expect(byEmoji(jaipur, '🚆').available, 'Delhi-Jaipur train available');
+  expect(!byEmoji(jaipur, '✈️').available, 'chhoti doori flight not available');
+  expect(
+    byEmoji(jaipur, '✈️').unavailableReason.isNotEmpty,
+    'flight not available ki wajah hai',
+  );
+  final raipurPlan = planFor(from: 'Delhi', stops: [('Raipur', 3)]);
+  expect(
+    !byEmoji(raipurPlan, '🏍️').available,
+    'Delhi-Raipur bike not available',
+  );
+  expect(
+    !byEmoji(raipurPlan, '🚗').available,
+    'Delhi-Raipur car not available',
+  );
+  expect(byEmoji(raipurPlan, '🚆').available, 'Delhi-Raipur train available');
+  expect(byEmoji(raipurPlan, '✈️').available, 'Delhi-Raipur flight available');
+  expect(
+    raipurPlan.legs.every((l) => l.best.available),
+    'best hamesha available hota hai',
+  );
+  expect(
+    jaipur.legs.every((l) => l.best.available),
+    'Jaipur best bhi available hai',
   );
 
   // ------------------------------------------------ curated tarzan-style data

@@ -41,6 +41,16 @@ class Planner {
   static const double cabBase = 250;
   static const double flightBase = 2600;
   static const double flightPerKm = 3.4;
+  static const double bikePerKm = 3.0;
+
+  // Har transport kitni doori tak sahi rehta hai (km).
+  // Isse zyada par option "Not available" dikhta hai.
+  static const double bikeMaxKm = 400;
+  static const double carMaxKm = 1000;
+  static const double busMaxKm = 1500;
+  static const double trainMaxKm = 3000;
+  static const double trainMinKm = 80;
+  static const double flightMinKm = 300;
 
   /// Hotel base per room per night by city tier.
   static const Map<int, double> hotelBase = {1: 3800, 2: 2400, 3: 1500};
@@ -241,6 +251,8 @@ class Planner {
   }
 
   // ---------------------------------------------------------------- options
+  // Saare 5 transport hamesha list me aate hain. Jo is doori par nahi chal
+  // sakta, wo "Not available" bankar aata hai taaki user ko saaf dikhe.
   static List<TransportOption> _options({
     required double dist,
     required String fromName,
@@ -248,87 +260,131 @@ class Planner {
     required int people,
     required TravelStyle style,
   }) {
+    final d = dist.round();
     final options = <TransportOption>[];
 
-    if (dist <= 1100) {
-      final perPerson = math.max(dist * busPerKm, 120.0);
-      options.add(
-        TransportOption(
-          mode: 'Bus (AC / Sleeper)',
-          emoji: '🚌',
-          oneWayCost: perPerson * people,
-          hours: dist / 42.0,
-          note: 'State/private AC sleeper. Raat ki bus me ek hotel night bach jati hai.',
-          steps: [
-            '$fromName bus stand / private operator se $toName ke liye AC sleeper bus.',
-            'Online booking: redBus / AbhiBus ya app se 3-4 din pehle.',
-            '$toName pahunch kar auto se hotel (₹150-300).',
-          ],
-          links: _links('bus', fromName, toName),
-        ),
-      );
-    }
+    // ---- Bike ----
+    final bikeOk = dist <= bikeMaxKm;
+    final bikes = (people / 2).ceil();
+    options.add(
+      TransportOption(
+        mode: 'Bike (Motorbike ride)',
+        emoji: '🏍️',
+        oneWayCost: bikeOk ? math.max(dist * bikePerKm * bikes, 120.0) : 0,
+        hours: dist / 45.0,
+        note:
+            'Petrol ka kharcha hai. Ek bike par 2 log aaram se baithte hain, '
+            'isliye $bikes bike lagi. Bike rent par leni ho to kharcha alag hoga.',
+        steps: [
+          '$fromName se $toName tak apni bike se ride — helmet aur saare documents saath rakhein.',
+          'Har 80-100 km par chhoti break lein, thakaan me ride na karein.',
+          'Pehle din subah jaldi niklein taaki shaam tak pahunch jayein.',
+        ],
+        links: bikeOk ? _links('bike', fromName, toName) : const [],
+        available: bikeOk,
+        unavailableReason:
+            'Ye route $d km hai — bike par ek din me safe aur comfortable nahi hoga. '
+            '${bikeMaxKm.round()} km tak ke liye bike sahi rehti hai.',
+      ),
+    );
 
-    if (dist <= 2600) {
-      final ac = style != TravelStyle.economy;
-      final perPerson =
-          math.max(dist * (ac ? trainAcPerKm : trainSleeperPerKm), 90.0) +
-          (ac ? 75 : 35);
-      options.add(
-        TransportOption(
-          mode: ac ? 'Train (3AC / 2AC)' : 'Train (Sleeper)',
-          emoji: '🚆',
-          oneWayCost: perPerson * people,
-          hours: dist / 55.0,
-          note: 'IRCTC par seat availability check karein, Tatkal ka option bhi hai.',
-          steps: [
-            'IRCTC / railway station se $fromName → $toName train.',
-            '${ac ? '3AC/2AC' : 'Sleeper'} class book karein, return bhi saath soch lein.',
-            'Station se hotel tak auto/cab (₹150-350).',
-          ],
-          links: _links('train', fromName, toName),
-        ),
-      );
-    }
+    // ---- Car / Cab ----
+    final carOk = dist <= carMaxKm;
+    final totalCab = cabBase + dist * cabPerKm;
+    options.add(
+      TransportOption(
+        mode: people > 4 ? 'Car (2 cars / SUV)' : 'Car / Cab',
+        emoji: '🚗',
+        oneWayCost: carOk ? totalCab * (people > 4 ? 1.7 : 1.0) : 0,
+        hours: dist / 52.0,
+        note:
+            'Toll + parking alag (approx ₹${(dist * 1.1).round()}). 4-6 logo ke liye sasta padta hai.',
+        steps: [
+          'Ola / Uber / local taxi $fromName → $toName.',
+          'Outstation cab 1 din pehle book karein, driver ka number le lein.',
+          'Toll, parking aur driver bhatta alag se lagta hai.',
+        ],
+        links: carOk ? _links('cab', fromName, toName) : const [],
+        available: carOk,
+        unavailableReason:
+            'Ye route $d km hai — ${carMaxKm.round()} km se upar cab ek din me '
+            'bahut thakaan bhara hota hai. Train ya flight sahi rahega.',
+      ),
+    );
 
-    if (dist <= 600) {
-      final totalCab = cabBase + dist * cabPerKm;
-      options.add(
-        TransportOption(
-          mode: people > 4 ? 'Cab (2 cars / SUV)' : 'Cab / Taxi',
-          emoji: '🚕',
-          oneWayCost: totalCab * (people > 4 ? 1.7 : 1.0),
-          hours: dist / 52.0,
-          note:
-              'Toll + parking alag (approx ₹${(dist * 1.1).round()}). 4-6 logo ke liye sasta padta hai.',
-          steps: [
-            'Ola / Uber / local taxi $fromName → $toName.',
-            'Outstation cab 1 din pehle book karein, driver ka number le lein.',
-            'Toll, parking aur driver bhatta alag se lagta hai.',
-          ],
-          links: _links('cab', fromName, toName),
-        ),
-      );
-    }
+    // ---- Bus ----
+    final busOk = dist <= busMaxKm;
+    final busPerPerson = math.max(dist * busPerKm, 120.0);
+    options.add(
+      TransportOption(
+        mode: 'Bus (AC / Sleeper)',
+        emoji: '🚌',
+        oneWayCost: busOk ? busPerPerson * people : 0,
+        hours: dist / 42.0,
+        note: 'State/private AC sleeper. Raat ki bus me ek hotel night bach jati hai.',
+        steps: [
+          '$fromName bus stand / private operator se $toName ke liye AC sleeper bus.',
+          'Online booking: redBus / AbhiBus ya app se 3-4 din pehle.',
+          '$toName pahunch kar auto se hotel (₹150-300).',
+        ],
+        links: busOk ? _links('bus', fromName, toName) : const [],
+        available: busOk,
+        unavailableReason:
+            'Ye route $d km hai — ${busMaxKm.round()} km se lambi bus journey '
+            'aam taur par nahi milti. Train ya flight dekhein.',
+      ),
+    );
 
-    if (dist >= 300) {
-      final perPerson = flightBase + dist * flightPerKm;
-      options.add(
-        TransportOption(
-          mode: 'Flight',
-          emoji: '✈️',
-          oneWayCost: perPerson * people,
-          hours: 1.2 + dist / 700.0,
-          note: 'Airport transfer + 2 ghante pehle pahunchna add karein.',
-          steps: [
-            'Nearest airport → $toName airport, IndiGo/Air India etc.',
-            'Booking: Skyscanner / MakeMyTrip, 3-6 hafte pehle sasta milta hai.',
-            'Airport se city center tak cab (₹400-900).',
-          ],
-          links: _links('flight', fromName, toName),
-        ),
-      );
-    }
+    // ---- Train ----
+    final trainOk = dist >= trainMinKm && dist <= trainMaxKm;
+    final trainAc = style != TravelStyle.economy;
+    final trainPerPerson =
+        math.max(dist * (trainAc ? trainAcPerKm : trainSleeperPerKm), 90.0) +
+        (trainAc ? 75 : 35);
+    options.add(
+      TransportOption(
+        mode: trainAc ? 'Train (3AC / 2AC)' : 'Train (Sleeper)',
+        emoji: '🚆',
+        oneWayCost: trainOk ? trainPerPerson * people : 0,
+        hours: dist / 55.0,
+        note: 'IRCTC par seat availability check karein, Tatkal ka option bhi hai.',
+        steps: [
+          'IRCTC / railway station se $fromName → $toName train.',
+          '${trainAc ? '3AC/2AC' : 'Sleeper'} class book karein, return bhi saath soch lein.',
+          'Station se hotel tak auto/cab (₹150-350).',
+        ],
+        links: trainOk ? _links('train', fromName, toName) : const [],
+        available: trainOk,
+        unavailableReason: dist < trainMinKm
+            ? 'Sirf $d km ki doori hai — iske liye train nahi milti. '
+                  'Bike, car ya bus sahi rahega.'
+            : 'Ye route $d km hai — ${trainMaxKm.round()} km se upar train '
+                  'bahut lamba padega. Flight sahi rahega.',
+      ),
+    );
+
+    // ---- Flight ----
+    final flightOk = dist >= flightMinKm;
+    final flightPerPerson = flightBase + dist * flightPerKm;
+    options.add(
+      TransportOption(
+        mode: 'Flight',
+        emoji: '✈️',
+        oneWayCost: flightOk ? flightPerPerson * people : 0,
+        hours: 1.2 + dist / 700.0,
+        note: 'Airport transfer + 2 ghante pehle pahunchna add karein.',
+        steps: [
+          'Nearest airport → $toName airport, IndiGo/Air India etc.',
+          'Booking: Skyscanner / MakeMyTrip, 3-6 hafte pehle sasta milta hai.',
+          'Airport se city center tak cab (₹400-900).',
+        ],
+        links: flightOk ? _links('flight', fromName, toName) : const [],
+        available: flightOk,
+        unavailableReason:
+            'Sirf $d km ki doori hai — ${flightMinKm.round()} km se kam par flight '
+            'ka fayda nahi, airport transfer me hi time lagega. Car, bus ya train sahi rahega.',
+      ),
+    );
 
     return options;
   }
@@ -344,12 +400,13 @@ class Planner {
     var bestScore = double.infinity;
     for (var i = 0; i < options.length; i++) {
       final o = options[i];
+      if (!o.available) continue;
       var s = o.oneWayCost + o.hours * 350;
       // 10 ghante se zyada travel = pura din kharab
       if (o.hours > 10) s += (o.hours - 10) * 1500;
       if (o.emoji == '🚆' && style == TravelStyle.comfort) s -= 250;
       if (o.emoji == '✈️' && dist < 500) s += 1200;
-      if (o.emoji == '🚕' && people >= 3) s -= 400;
+      if (o.emoji == '🚗' && people >= 3) s -= 400;
       if (s < bestScore) {
         bestScore = s;
         best = i;
@@ -378,6 +435,14 @@ class Planner {
           ),
           const BookingLink('NTES', 'https://enquiry.indianrail.gov.in/'),
           BookingLink('Maps', '$maps&travelmode=transit'),
+        ];
+      case 'bike':
+        return [
+          BookingLink(
+            'Bike rental dhoondho',
+            'https://www.google.com/search?q=${Uri.encodeComponent('bike rental $from near me')}',
+          ),
+          BookingLink('Maps route', '$maps&travelmode=driving'),
         ];
       case 'cab':
         return [

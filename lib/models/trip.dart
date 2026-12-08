@@ -140,6 +140,11 @@ class TransportOption {
   final List<BookingLink> links;
   final bool recommended;
 
+  /// Is doori par ye transport sahi me chalega ya nahi.
+  /// False ho to card par "Not available" dikhta hai aur select nahi hota.
+  final bool available;
+  final String unavailableReason;
+
   const TransportOption({
     required this.mode,
     required this.emoji,
@@ -149,6 +154,8 @@ class TransportOption {
     required this.note,
     this.links = const [],
     this.recommended = false,
+    this.available = true,
+    this.unavailableReason = '',
   });
 
   String get durationText => formatHours(hours);

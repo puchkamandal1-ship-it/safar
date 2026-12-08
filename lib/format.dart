@@ -18,7 +18,7 @@ String get rupeeSymbol => '₹';
 
 /// App ka abhi wala version. Naya release banate waqt pubspec.yaml
 /// ke `version:` ke saath-saath ye bhi badal dein.
-const String kAppVersion = '1.0.2';
+const String kAppVersion = '1.0.3';
 
 /// 'v1.0.10' vs '1.0.2' jaise version compare karta hai.
 /// Pehla bada ho to positive, chhota ho to negative, barabar 0.
