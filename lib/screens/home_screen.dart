@@ -64,6 +64,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String _tripFilter = 'All';
   bool _showAllTrips = false;
   List<SavedTrip> _saved = const [];
+  late DateTime _startDate;
+  late DateTime _endDate;
 
   int get _totalDays => _stops.fold(0, (sum, s) => sum + s.days);
   String get _origin =>
@@ -72,7 +74,141 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _startDate = _dateOnly(DateTime.now()).add(const Duration(days: 7));
+    _endDate = _startDate.add(Duration(days: _totalDays - 1));
     _loadSaved();
+  }
+
+  DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  int get _tripDaysFromDates => _endDate.difference(_startDate).inDays + 1;
+
+  void _syncEndDate() {
+    _endDate = _startDate.add(Duration(days: _totalDays - 1));
+  }
+
+  /// End date badalne par total din har stops me proportion me baanto.
+  void _applyTripDays(int want) {
+    if (_stops.isEmpty) return;
+    final tripDays = want.clamp(_stops.length, 30);
+    final weights = _stops.map((e) => e.days).toList();
+    var totalW = weights.fold<int>(0, (a, b) => a + b);
+    if (totalW <= 0) totalW = _stops.length;
+    final alloc = <int>[];
+    var sum = 0;
+    for (var i = 0; i < _stops.length; i++) {
+      var v = (tripDays * weights[i] / totalW).floor();
+      if (v < 1) v = 1;
+      alloc.add(v);
+      sum += v;
+    }
+    while (sum > tripDays) {
+      var idx = -1;
+      var bestV = 1;
+      for (var i = 0; i < alloc.length; i++) {
+        if (alloc[i] > bestV) {
+          bestV = alloc[i];
+          idx = i;
+        }
+      }
+      if (idx < 0) break;
+      alloc[idx]--;
+      sum--;
+    }
+    while (sum < tripDays) {
+      var idx = 0;
+      var bestRem = -1e9;
+      for (var i = 0; i < alloc.length; i++) {
+        final rem = tripDays * weights[i] / totalW - alloc[i];
+        if (rem > bestRem) {
+          bestRem = rem;
+          idx = i;
+        }
+      }
+      alloc[idx]++;
+      sum++;
+    }
+    for (var i = 0; i < _stops.length; i++) {
+      _stops[i].days = alloc[i];
+    }
+  }
+
+  Future<void> _pickStartDate() async {
+    final now = _dateOnly(DateTime.now());
+    final length = _endDate.difference(_startDate);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _startDate.isBefore(now) ? now : _startDate,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 330)),
+      helpText: 'Kab se jana hai?',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _startDate = _dateOnly(picked);
+      _endDate = _startDate.add(length);
+    });
+  }
+
+  Future<void> _pickEndDate() async {
+    final now = _dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _endDate.isBefore(_startDate) ? _startDate : _endDate,
+      firstDate: _startDate,
+      lastDate: now.add(const Duration(days: 365)),
+      helpText: 'Kab tak wapas aana hai?',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _endDate = _dateOnly(picked);
+      _applyTripDays(_tripDaysFromDates);
+    });
+  }
+
+  Widget _dateField({
+    required String label,
+    required DateTime date,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: kCream,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFDED4C2)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.calendar_month_rounded, size: 18, color: kBrand),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(fontSize: 9, color: kMuted),
+                  ),
+                  Text(
+                    formatDateShort(date),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down_rounded, color: kMuted),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _loadSaved() async {
@@ -98,13 +234,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _addStop() {
     if (_stops.length >= 4) return;
-    setState(() => _stops.add(_StopEntry('', 2)));
+    setState(() {
+      _stops.add(_StopEntry('', 2));
+      _syncEndDate();
+    });
   }
 
   void _removeStop(int index) {
     if (_stops.length <= 1) return;
     final removed = _stops.removeAt(index);
-    setState(() {});
+    setState(() {
+      _syncEndDate();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => removed.dispose());
   }
 
@@ -113,7 +254,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _stops
       ..clear()
       ..addAll(items.map((item) => _StopEntry(item.city, item.days)));
-    setState(() {});
+    setState(() {
+      _syncEndDate();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final stop in old) {
         stop.dispose();
@@ -175,6 +318,7 @@ class _HomeScreenState extends State<HomeScreen> {
         travellers: _people,
         returnTrip: _returnTrip,
         style: _style,
+        startDate: _startDate,
       );
 
       final plan = Planner.build(
@@ -581,6 +725,32 @@ class _HomeScreenState extends State<HomeScreen> {
             hint: 'Jaise Delhi',
           ),
           const SizedBox(height: 14),
+          _label('Kab se — kab tak jana hai'),
+          Row(
+            children: [
+              Expanded(
+                child: _dateField(
+                  label: 'Jaane ki date',
+                  date: _startDate,
+                  onTap: _pickStartDate,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _dateField(
+                  label: 'Wapas ki date',
+                  date: _endDate,
+                  onTap: _pickEndDate,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '$_tripDaysFromDates din ka trip • Wapas ki date badlo to har shehar ke din apne aap adjust ho jayenge',
+            style: const TextStyle(fontSize: 10, color: kMuted),
+          ),
+          const SizedBox(height: 14),
           Row(
             children: [
               Text(
@@ -895,7 +1065,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 min: 1,
                 max: 15,
                 suffix: 'din',
-                onChanged: (v) => setState(() => stop.days = v),
+                onChanged: (v) => setState(() {
+                  stop.days = v;
+                  _syncEndDate();
+                }),
               ),
             ],
           ),

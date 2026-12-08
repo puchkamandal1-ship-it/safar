@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/cities.dart';
 import '../format.dart';
 import '../models/trip.dart';
 import '../services/pdf_service.dart';
+import '../services/weather_service.dart';
 import '../theme.dart';
 import 'expenses_screen.dart';
 import 'packing_screen.dart';
@@ -21,6 +23,33 @@ class ResultScreen extends StatefulWidget {
 class _ResultScreenState extends State<ResultScreen> {
   late final List<int> _selected;
   TripPlan get plan => widget.plan;
+  Map<String, Map<String, WeatherDay>> _weatherByCity = {};
+  bool _weatherLoading = true;
+
+  DateTime get _tripStart {
+    final start = plan.request.startDate;
+    if (start != null) return DateTime(start.year, start.month, start.day);
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  Future<void> _loadWeather() async {
+    final cities = <String>{};
+    for (final day in plan.itinerary) {
+      cities.add(day.city);
+    }
+    final result = <String, Map<String, WeatherDay>>{};
+    for (final city in cities) {
+      final info = findCity(city);
+      if (info == null) continue;
+      result[city] = await WeatherService.fetch(info);
+    }
+    if (!mounted) return;
+    setState(() {
+      _weatherByCity = result;
+      _weatherLoading = false;
+    });
+  }
 
   @override
   void initState() {
@@ -31,6 +60,7 @@ class _ResultScreenState extends State<ResultScreen> {
             ? 0
             : leg.recommendedIndex.clamp(0, leg.options.length - 1),
     ];
+    _loadWeather();
   }
 
   /// User ne jo transport chuna hai, usi hisaab se budget adjust karo.
@@ -135,6 +165,13 @@ class _ResultScreenState extends State<ResultScreen> {
             _routeHeader(context),
             const SizedBox(height: 12),
             _toolsRow(context),
+            const SizedBox(height: 18),
+            _sectionTitle(
+              'Mausam (Weather)',
+              'Aapki dates ke hisaab se har destination ka forecast',
+            ),
+            const SizedBox(height: 8),
+            _weatherSection(),
             const SizedBox(height: 18),
             _sectionTitle('Kaise pahunchein', _transportSubtitle()),
             const SizedBox(height: 4),
@@ -368,6 +405,167 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ weather
+  Widget _weatherSection() {
+    if (_weatherLoading) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: kLine),
+        ),
+        child: const Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: kBrand),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Har destination ka mausam lad raha hai...',
+                style: TextStyle(fontSize: 12.5, color: kMuted),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final byCity = <String, List<DateTime>>{};
+    for (var i = 0; i < plan.itinerary.length; i++) {
+      final day = plan.itinerary[i];
+      final date = _tripStart.add(Duration(days: i));
+      byCity.putIfAbsent(day.city, () => []).add(date);
+    }
+    if (byCity.isEmpty) return const SizedBox.shrink();
+    return Column(
+      children: [
+        for (final entry in byCity.entries)
+          _weatherCityCard(entry.key, entry.value),
+      ],
+    );
+  }
+
+  Widget _weatherCityCard(String city, List<DateTime> dates) {
+    final weather = _weatherByCity[city];
+    final hasAny =
+        weather != null && dates.any((d) => weather.containsKey(dateKey(d)));
+    final anyRain =
+        weather != null &&
+        dates.any((d) => weather[dateKey(d)]?.isRainy ?? false);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: kLine),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('🌤️', style: TextStyle(fontSize: 18)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '$city ka mausam',
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                '${formatDateShort(dates.first)} — ${formatDateShort(dates.last)}',
+                style: const TextStyle(fontSize: 10, color: kMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (!hasAny)
+            const Text(
+              'Is shehar ka mausam abhi nahi mil paya — internet chalu karke plan dobara kholein to dikhega.',
+              style: TextStyle(fontSize: 11.5, color: kMuted, height: 1.4),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final date in dates)
+                  _weatherChip(date, weather?[dateKey(date)]),
+              ],
+            ),
+          if (anyRain) ...[
+            const SizedBox(height: 10),
+            const Row(
+              children: [
+                Icon(Icons.umbrella_rounded, size: 15, color: kAccent),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'In dinon me barish ho sakti hai — umbrella / raincoat saath rakhein.',
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFF8A6321)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _weatherChip(DateTime date, WeatherDay? weather) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 82),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: kCream,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            formatDateShort(date),
+            style: const TextStyle(fontSize: 9.5, color: kMuted),
+          ),
+          const SizedBox(height: 4),
+          if (weather == null)
+            const Text(
+              '🌡️ —',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            )
+          else ...[
+            Text(weather.emoji, style: const TextStyle(fontSize: 18)),
+            const SizedBox(height: 2),
+            Text(
+              '${weather.maxTemp.round()}° / ${weather.minTemp.round()}°',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: kBrandDark,
+              ),
+            ),
+            Text(
+              weather.label,
+              style: const TextStyle(fontSize: 9.5, color: kMuted),
+            ),
+          ],
+          if (weather == null)
+            const Text(
+              'baad me milega',
+              style: TextStyle(fontSize: 9.5, color: kMuted),
+            ),
+        ],
       ),
     );
   }

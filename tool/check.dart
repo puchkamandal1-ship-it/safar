@@ -68,6 +68,29 @@ TripPlan planFor({
 }
 
 void main() {
+  // ------------------------------------------------ trip date save/load
+  final dated = TripRequest(
+    from: 'Delhi',
+    stops: [const TripStop(city: 'Raipur', days: 3)],
+    travellers: 2,
+    returnTrip: true,
+    style: TravelStyle.comfort,
+    startDate: DateTime(2026, 12, 20),
+  );
+  final restored = TripRequest.fromJson(dated.toJson());
+  expect(restored.startDate != null, 'startDate save hota hai');
+  expect(
+    restored.startDate!.year == 2026 &&
+        restored.startDate!.month == 12 &&
+        restored.startDate!.day == 20,
+    'startDate wapas milta hai',
+  );
+  expect(findCity('Raipur') != null, 'Raipur city DB me hai');
+  final undated = TripRequest.fromJson(const <String, dynamic>{
+    'from': 'Delhi',
+  });
+  expect(undated.startDate == null, 'purana save bina date ke bhi chalta hai');
+
   // ------------------------------------------------ single city, 3 din
   final jaipur = planFor(from: 'Delhi', stops: [('Jaipur', 3)]);
   expect(jaipur.itinerary.length == 3, 'jaipur 3 din = 3 day plans');

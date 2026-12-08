@@ -60,6 +60,7 @@ class TripRequest {
   final int travellers;
   final bool returnTrip;
   final TravelStyle style;
+  final DateTime? startDate;
 
   const TripRequest({
     required this.from,
@@ -67,6 +68,7 @@ class TripRequest {
     required this.travellers,
     required this.returnTrip,
     required this.style,
+    this.startDate,
   });
 
   int get days => stops.fold(0, (sum, s) => sum + s.days);
@@ -80,6 +82,7 @@ class TripRequest {
     'travellers': travellers,
     'returnTrip': returnTrip,
     'style': style.name,
+    'startDate': startDate?.toIso8601String(),
   };
 
   factory TripRequest.fromJson(Map<String, dynamic> json) {
@@ -107,6 +110,7 @@ class TripRequest {
       travellers: (json['travellers'] as num?)?.toInt() ?? 2,
       returnTrip: json['returnTrip'] as bool? ?? true,
       style: style,
+      startDate: DateTime.tryParse('${json['startDate'] ?? ''}'),
     );
   }
 }
