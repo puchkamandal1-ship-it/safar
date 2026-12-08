@@ -16,6 +16,32 @@ String money(num value) {
 
 String get rupeeSymbol => '₹';
 
+/// App ka abhi wala version. Naya release banate waqt pubspec.yaml
+/// ke `version:` ke saath-saath ye bhi badal dein.
+const String kAppVersion = '1.0.2';
+
+/// 'v1.0.10' vs '1.0.2' jaise version compare karta hai.
+/// Pehla bada ho to positive, chhota ho to negative, barabar 0.
+int compareVersions(String a, String b) {
+  List<int> parse(String v) => v
+      .trim()
+      .replaceFirst(RegExp(r'^v', caseSensitive: false), '')
+      .split('+')
+      .first
+      .split('.')
+      .map((p) => int.tryParse(p) ?? 0)
+      .toList();
+  final pa = parse(a);
+  final pb = parse(b);
+  final len = pa.length > pb.length ? pa.length : pb.length;
+  for (var i = 0; i < len; i++) {
+    final x = i < pa.length ? pa[i] : 0;
+    final y = i < pb.length ? pb[i] : 0;
+    if (x != y) return x - y;
+  }
+  return 0;
+}
+
 const List<String> _months = [
   'Jan',
   'Feb',

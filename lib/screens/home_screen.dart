@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/cities.dart';
 import '../data/curated.dart';
@@ -7,6 +8,7 @@ import '../format.dart';
 import '../logic/planner.dart';
 import '../models/trip.dart';
 import '../services/route_service.dart';
+import '../services/update_service.dart';
 import '../storage/saved_trips.dart';
 import '../theme.dart';
 import '../widgets/scene_art.dart';
@@ -65,6 +67,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String _tripFilter = 'All';
   bool _showAllTrips = false;
   List<SavedTrip> _saved = const [];
+  AppUpdate? _update;
+  bool _checkingUpdate = false;
   late DateTime _startDate;
   late DateTime _endDate;
 
@@ -78,6 +82,108 @@ class _HomeScreenState extends State<HomeScreen> {
     _startDate = _dateOnly(DateTime.now()).add(const Duration(days: 7));
     _endDate = _startDate.add(Duration(days: _totalDays - 1));
     _loadSaved();
+    _checkUpdate();
+  }
+
+  /// App ke andar update: naya release mile to banner dikhao.
+  Future<void> _checkUpdate({bool manual = false}) async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final update = await UpdateService.checkForUpdate(kAppVersion);
+    if (!mounted) return;
+    setState(() {
+      _checkingUpdate = false;
+      _update = update;
+    });
+    if (manual) {
+      _snack(
+        update == null
+            ? 'App up to date hai (v$kAppVersion) ✅'
+            : 'Naya version ${update.version} mil gaya! Upar banner se update karo.',
+      );
+    }
+  }
+
+  Future<void> _openUpdateDownload() async {
+    final update = _update;
+    if (update == null) return;
+    try {
+      final ok = await launchUrl(
+        Uri.parse(update.downloadUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok) throw Exception('no app');
+    } catch (_) {
+      _snack('Download link nahi khul paya — browser me try karein');
+    }
+  }
+
+  Widget _updateBanner() {
+    final update = _update!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFFB35A22), Color(0xFFE07A3C)],
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            const Text('🎉', style: TextStyle(fontSize: 24)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Naya update aaya hai!',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Version ${update.version} — tap karke download karo, phir Install dabana.',
+                    style: const TextStyle(
+                      color: Color(0xFFFFE8D9),
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: _checkingUpdate ? null : _openUpdateDownload,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF9A4A16),
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Update',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -422,6 +528,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _topBar(),
+              if (_update != null) _updateBanner(),
               _hero(),
               Transform.translate(
                 offset: const Offset(0, -58),
@@ -2054,6 +2161,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(fontSize: 10, color: kMuted),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _checkingUpdate
+                  ? null
+                  : () => _checkUpdate(manual: true),
+              icon: const Icon(Icons.system_update_rounded, size: 16),
+              label: Text(
+                _checkingUpdate
+                    ? 'Update check ho raha hai...'
+                    : 'Update check karo (abhi v$kAppVersion)',
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: kBrand,
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
           ),
         ],
       ),
