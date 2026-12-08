@@ -1,0 +1,1033 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../format.dart';
+import '../models/trip.dart';
+import '../services/pdf_service.dart';
+import '../theme.dart';
+import 'expenses_screen.dart';
+import 'packing_screen.dart';
+
+class ResultScreen extends StatelessWidget {
+  final TripPlan plan;
+
+  const ResultScreen({super.key, required this.plan});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Aapka plan'),
+        actions: [
+          IconButton(
+            tooltip: 'Copy plan',
+            onPressed: () => _copyPlan(context),
+            icon: const Icon(Icons.copy_all_rounded),
+          ),
+          IconButton(
+            tooltip: 'PDF share',
+            onPressed: () => _sharePdf(context),
+            icon: const Icon(Icons.picture_as_pdf_rounded),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _routeHeader(context),
+            const SizedBox(height: 12),
+            _toolsRow(context),
+            const SizedBox(height: 18),
+            _sectionTitle('Kaise pahunchein', _transportSubtitle()),
+            const SizedBox(height: 4),
+            ..._allLegs(context),
+            const SizedBox(height: 14),
+            _sectionTitle('Hotel', 'Kahan rukna hai'),
+            const SizedBox(height: 8),
+            _hotelSection(context),
+            const SizedBox(height: 18),
+            _sectionTitle('Kharcha', 'Pura budget ek nazar me'),
+            const SizedBox(height: 8),
+            _budgetCard(),
+            const SizedBox(height: 18),
+            _sectionTitle('Din-wise plan', 'Kya karna hai, kis din'),
+            const SizedBox(height: 8),
+            _itinerary(),
+            const SizedBox(height: 18),
+            _sectionTitle('Dhyan rakhein', ''),
+            const SizedBox(height: 8),
+            _tipsCard(),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _copyPlan(context),
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text('Copy'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE8F3EE),
+                        foregroundColor: kBrandDark,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _sharePdf(context),
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                      label: const Text('PDF share'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kBrand,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ route header
+  Widget _routeHeader(BuildContext context) {
+    final req = plan.request;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [kBrandDark, kBrand],
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            plan.routeLabel,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: displayStyle(size: 21, color: Colors.white, height: 1.2),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _pill(Icons.straighten_rounded, '${plan.distanceKm.round()} km'),
+              _pill(Icons.calendar_today_rounded, '${req.days} din'),
+              _pill(Icons.people_alt_rounded, '${req.travellers} log'),
+              _pill(Icons.tune_rounded, req.style.label),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(
+                plan.liveDistance
+                    ? Icons.wifi_rounded
+                    : Icons.offline_bolt_rounded,
+                size: 13,
+                color: const Color(0xFFCFE7E0),
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  plan.liveDistance
+                      ? 'Live road distance (OSRM)'
+                      : 'Approx distance — internet par aur accurate hoga',
+                  style: const TextStyle(
+                    color: Color(0xFFCFE7E0),
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 38,
+            child: OutlinedButton.icon(
+              onPressed: () => _launch(context, _mapsUrl()),
+              icon: const Icon(Icons.map_rounded, size: 17),
+              label: const Text(
+                'Google Maps me route kholo',
+                style: TextStyle(fontSize: 12),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Colors.white54),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.14),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolsRow(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _tool(
+            icon: Icons.luggage_rounded,
+            label: 'Packing',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PackingScreen()),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _tool(
+            icon: Icons.receipt_long_rounded,
+            label: 'Kharche',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ExpensesScreen(plan: plan)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _tool(
+            icon: Icons.picture_as_pdf_rounded,
+            label: 'PDF',
+            onTap: () => _sharePdf(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tool({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: kLine),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 20, color: kBrand),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- transport
+  String _transportSubtitle() {
+    if (plan.legs.length <= 1) return 'Sab options, kharcha aur rasta';
+    return '${plan.legs.length} leg — har journey ka alag plan';
+  }
+
+  List<Widget> _allLegs(BuildContext context) {
+    final widgets = <Widget>[];
+    for (final leg in plan.legs) {
+      widgets.add(_legHeader(leg));
+      for (var i = 0; i < leg.options.length; i++) {
+        widgets.add(_optionCard(context, leg, i));
+      }
+    }
+    return widgets;
+  }
+
+  Widget _legHeader(PlanLeg leg) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 6, left: 2),
+      child: Row(
+        children: [
+          Icon(
+            leg.isReturn
+                ? Icons.keyboard_return_rounded
+                : Icons.trip_origin_rounded,
+            size: 14,
+            color: leg.isReturn ? kAccent : kBrand,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              leg.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Text(
+            '${leg.distanceKm.round()} km',
+            style: const TextStyle(fontSize: 11, color: kMuted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _optionCard(BuildContext context, PlanLeg leg, int index) {
+    final option = leg.options[index];
+    final isBest = index == leg.recommendedIndex;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isBest ? kBrand : kLine,
+          width: isBest ? 1.6 : 1,
+        ),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          leading: Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isBest ? const Color(0xFFE8F3EE) : kCream,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(option.emoji, style: const TextStyle(fontSize: 20)),
+          ),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  option.mode,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (isBest) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: kBrand,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'Best',
+                    style: TextStyle(color: Colors.white, fontSize: 10),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${money(option.oneWayCost)} one-way (sabke liye) • ${option.durationText}',
+              style: const TextStyle(fontSize: 12, color: kMuted),
+            ),
+          ),
+          children: [
+            ...option.steps.map(
+              (step) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 5),
+                      child: Icon(Icons.circle, size: 5, color: Colors.black38),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        step,
+                        style: const TextStyle(fontSize: 12.5, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8EC),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                option.note,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFF8A6321),
+                  height: 1.35,
+                ),
+              ),
+            ),
+            if (option.links.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'Book / dekhne ke liye:',
+                style: TextStyle(fontSize: 11, color: kMuted),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: option.links
+                    .map((link) => _linkChip(context, link))
+                    .toList(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------- hotel
+  Widget _hotelSection(BuildContext context) {
+    if (plan.hotelNights == 0) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: kLine),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.wb_sunny_rounded, color: kAccent),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Ek din ka trip — hotel ki zaroorat nahi, raat tak wapas.',
+                style: TextStyle(fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (final stay in plan.hotels)
+          if (stay.nights > 0)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: kLine),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF4E0),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.hotel_rounded,
+                          color: Color(0xFFB7791F),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${stay.city} — ${money(stay.perNight)} / raat',
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              stay.note,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: kMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _kv('Raat', '${stay.nights}'),
+                  _kv('Rough total', money(stay.total)),
+                  _kv('Area', stay.area),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _linkChip(
+                        context,
+                        BookingLink(
+                          'Google hotels',
+                          'https://www.google.com/search?q=${Uri.encodeComponent('hotels in ${stay.city}')}',
+                        ),
+                      ),
+                      _linkChip(
+                        context,
+                        const BookingLink(
+                          'MakeMyTrip',
+                          'https://www.makemytrip.com/hotels/',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+
+  Widget _kv(String key, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(
+              key,
+              style: const TextStyle(fontSize: 12.5, color: kMuted),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _linkChip(BuildContext context, BookingLink link) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => _launch(context, link.url),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE9F2EC),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFD3E6DD)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              link.label,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: kBrandDark,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.open_in_new_rounded, size: 12, color: kBrand),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ budget
+  Widget _budgetCard() {
+    final maxCost = plan.costs.fold<double>(1, (m, c) {
+      return c.amount > m ? c.amount : m;
+    });
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: kLine),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Total estimate',
+                      style: TextStyle(fontSize: 12, color: kMuted),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      money(plan.total),
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        color: kBrandDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE9F2EC),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  children: [
+                    const Text(
+                      'per person',
+                      style: TextStyle(fontSize: 10, color: kMuted),
+                    ),
+                    Text(
+                      money(plan.perPerson),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 24),
+          ...plan.costs.map((cost) {
+            final fraction = (cost.amount / maxCost).clamp(0.0, 1.0).toDouble();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          cost.label,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        money(cost.amount),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: fraction,
+                      minHeight: 5,
+                      backgroundColor: kSoft,
+                      valueColor: const AlwaysStoppedAnimation<Color>(kBrand),
+                    ),
+                  ),
+                  if (cost.note.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(
+                        cost.note,
+                        style: const TextStyle(fontSize: 10.5, color: kMuted),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  // --------------------------------------------------------------- itinerary
+  Widget _itinerary() {
+    return Column(
+      children: List.generate(plan.itinerary.length, (index) {
+        final day = plan.itinerary[index];
+        final isLast = index == plan.itinerary.length - 1;
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 34,
+                child: Column(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: kBrand,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '${day.day}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (!isLast)
+                      Expanded(child: Container(width: 2, color: kLine)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Container(
+                  margin: EdgeInsets.only(bottom: isLast ? 0 : 10),
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: kLine),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        day.title,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ...day.items.map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 5),
+                                child: Icon(
+                                  Icons.circle,
+                                  size: 5,
+                                  color: kBrand,
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  item,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _tipsCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: kLine),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE9F2EC),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.wb_cloudy_rounded, size: 18, color: kBrand),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    plan.seasonNote,
+                    style: const TextStyle(fontSize: 12, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...plan.tips.map(
+            (tip) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      size: 13,
+                      color: kBrand,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      tip,
+                      style: const TextStyle(fontSize: 12.5, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ misc
+  String _mapsUrl() {
+    final origin = Uri.encodeComponent(plan.fromCity);
+    final dest = Uri.encodeComponent(plan.toCity);
+    final cities = plan.request.cities;
+    final via = cities.length > 1
+        ? '&waypoints=${cities.sublist(0, cities.length - 1).map(Uri.encodeComponent).join('%7C')}'
+        : '';
+    return 'https://www.google.com/maps/dir/?api=1&origin=$origin&destination=$dest$via';
+  }
+
+  Future<void> _launch(BuildContext context, String url) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok) throw Exception('no app');
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Link nahi khul paya — browser me check karein'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _sharePdf(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('PDF ban raha hai...'),
+        duration: Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    try {
+      await PdfService.share(plan);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('PDF nahi ban paya, dobara try karein'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _copyPlan(BuildContext context) async {
+    final buffer = StringBuffer()
+      ..writeln('SAFAR — TRIP PLAN')
+      ..writeln(plan.routeLabel)
+      ..writeln(
+        '${plan.request.days} din • ${plan.request.travellers} log • ${plan.request.style.label}',
+      )
+      ..writeln('Distance: ${plan.distanceKm.round()} km')
+      ..writeln()
+      ..writeln('KAISE PAHUNCHEIN:');
+    for (final leg in plan.legs) {
+      buffer
+        ..writeln('${leg.title} (${leg.distanceKm.round()} km)')
+        ..writeln(
+          '  ${leg.best.mode} — ${money(leg.best.oneWayCost)} one-way • ${leg.best.durationText}',
+        );
+      for (final step in leg.best.steps) {
+        buffer.writeln('  - $step');
+      }
+    }
+    buffer
+      ..writeln()
+      ..writeln('HOTEL:');
+    for (final stay in plan.hotels) {
+      if (stay.nights > 0) {
+        buffer.writeln(
+          '  ${stay.city}: ${money(stay.perNight)}/raat × ${stay.nights} = ${money(stay.total)}',
+        );
+      }
+    }
+    buffer
+      ..writeln()
+      ..writeln('KHARCHA:');
+    for (final cost in plan.costs) {
+      buffer.writeln('- ${cost.label}: ${money(cost.amount)}');
+    }
+    buffer
+      ..writeln(
+        'TOTAL: ${money(plan.total)} (per person ${money(plan.perPerson)})',
+      )
+      ..writeln()
+      ..writeln('DIN-WISE PLAN:');
+    for (final day in plan.itinerary) {
+      buffer.writeln('Day ${day.day} — ${day.title}');
+      for (final item in day.items) {
+        buffer.writeln('  · $item');
+      }
+    }
+    buffer
+      ..writeln()
+      ..writeln('Note: rates estimate hain, booking se pehle check karein.');
+
+    await Clipboard.setData(ClipboardData(text: buffer.toString()));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Plan copy ho gaya — WhatsApp par paste kar sakte hain'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title, String subtitle) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: displayStyle(size: 22, height: 1.15)),
+          if (subtitle.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                subtitle,
+                style: const TextStyle(fontSize: 11.5, color: kMuted),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
