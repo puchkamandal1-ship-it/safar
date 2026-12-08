@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/cities.dart';
+import '../data/foods.dart';
 import '../format.dart';
 import '../models/trip.dart';
 import '../services/pdf_service.dart';
@@ -192,6 +193,13 @@ class _ResultScreenState extends State<ResultScreen> {
             _sectionTitle('Dhyan rakhein', ''),
             const SizedBox(height: 8),
             _tipsCard(),
+            const SizedBox(height: 18),
+            _sectionTitle(
+              'Ghumne ki jagah + Famous khana',
+              'Har destination ki best jagah aur wahan ka mashhoor khana',
+            ),
+            const SizedBox(height: 8),
+            _exploreSection(),
             const SizedBox(height: 20),
             Row(
               children: [
@@ -1184,6 +1192,152 @@ class _ResultScreenState extends State<ResultScreen> {
           ),
         );
       }),
+    );
+  }
+
+  // ------------------------------------------------------- ghumne + khana
+  Widget _exploreSection() {
+    final seen = <String>{};
+    final stops = <String>[];
+    for (final stop in plan.request.stops) {
+      if (seen.add(stop.city)) stops.add(stop.city);
+    }
+    if (stops.isEmpty) return const SizedBox.shrink();
+    return Column(children: [for (final city in stops) _exploreCityCard(city)]);
+  }
+
+  Widget _exploreCityCard(String city) {
+    final info = findCity(city);
+    final spots = info?.spots ?? const <String>[];
+    final foods = foodsForCity(city);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: kLine),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('📍', style: TextStyle(fontSize: 18)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(city, style: displayStyle(size: 19, height: 1.15)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            '🏛️ GHUMNE KI JAGAHEIN',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+              color: kBrand,
+            ),
+          ),
+          const SizedBox(height: 7),
+          if (spots.isEmpty)
+            const Text(
+              'Is shehar ki famous jagahon ki list jald aayegi.',
+              style: TextStyle(fontSize: 12, color: kMuted),
+            )
+          else
+            for (final spot in spots)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.place_rounded,
+                        size: 13,
+                        color: kAccent,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        spot,
+                        style: const TextStyle(fontSize: 12.5, height: 1.35),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          const Text(
+            '🍽️ FAMOUS KHANA',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+              color: Color(0xFFB7791F),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (foods.isEmpty)
+            const Text(
+              'Is shehar ke famous khane ki list jald aayegi — neeche Google link se dhoondh sakte ho.',
+              style: TextStyle(fontSize: 12, color: kMuted, height: 1.4),
+            )
+          else
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final food in foods)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF4E0),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      food,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF7A5510),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _linkChip(
+                context,
+                BookingLink(
+                  'Jaghein Google par dekho ↗',
+                  'https://www.google.com/search?q=${Uri.encodeComponent('best places to visit in $city')}',
+                ),
+              ),
+              _linkChip(
+                context,
+                BookingLink(
+                  'Famous khana dhoondho ↗',
+                  'https://www.google.com/search?q=${Uri.encodeComponent('famous food in $city')}',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

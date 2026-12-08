@@ -1,5 +1,6 @@
 import '../lib/data/cities.dart';
 import '../lib/data/curated.dart';
+import '../lib/data/foods.dart';
 import '../lib/logic/planner.dart';
 import '../lib/models/trip.dart';
 
@@ -86,6 +87,12 @@ void main() {
     'startDate wapas milta hai',
   );
   expect(findCity('Raipur') != null, 'Raipur city DB me hai');
+  expect(foodsForCity('Raipur').isNotEmpty, 'Raipur ka famous khana hai');
+  expect(foodsForCity('Delhi').length >= 4, 'Delhi ka famous khana hai');
+  expect(
+    foodsForCity('KoiAjeebSheharXYZ').isEmpty,
+    'bina list wala shehar khali',
+  );
   final undated = TripRequest.fromJson(const <String, dynamic>{
     'from': 'Delhi',
   });
