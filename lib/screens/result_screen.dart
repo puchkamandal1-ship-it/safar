@@ -9,10 +9,105 @@ import '../theme.dart';
 import 'expenses_screen.dart';
 import 'packing_screen.dart';
 
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   final TripPlan plan;
 
   const ResultScreen({super.key, required this.plan});
+
+  @override
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  late final List<int> _selected;
+  TripPlan get plan => widget.plan;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = [
+      for (final leg in plan.legs)
+        leg.options.isEmpty
+            ? 0
+            : leg.recommendedIndex.clamp(0, leg.options.length - 1),
+    ];
+  }
+
+  /// User ne jo transport chuna hai, usi hisaab se budget adjust karo.
+  /// Buffer (8%) transport ke saath badalta hai, baaki kharcha wahi rehta hai.
+  TripPlan get _adjustedPlan {
+    if (_selected.isEmpty) return plan;
+    var changed = false;
+    var selectedTransport = 0.0;
+    var bestTransport = 0.0;
+    final legs = <PlanLeg>[];
+    for (var i = 0; i < plan.legs.length; i++) {
+      final leg = plan.legs[i];
+      final sel = i < _selected.length && leg.options.isNotEmpty
+          ? _selected[i].clamp(0, leg.options.length - 1)
+          : leg.recommendedIndex;
+      if (sel != leg.recommendedIndex) changed = true;
+      if (!leg.options.isEmpty) {
+        selectedTransport += leg.options[sel].oneWayCost;
+        bestTransport += leg.best.oneWayCost;
+      }
+      legs.add(
+        PlanLeg(
+          fromCity: leg.fromCity,
+          toCity: leg.toCity,
+          distanceKm: leg.distanceKm,
+          options: leg.options,
+          recommendedIndex: sel,
+          liveDistance: leg.liveDistance,
+          isReturn: leg.isReturn,
+        ),
+      );
+    }
+    if (!changed) return plan;
+    final delta = selectedTransport - bestTransport;
+    final costs = <CostLine>[];
+    for (final c in plan.costs) {
+      if (c.label.startsWith('Transport')) {
+        costs.add(CostLine(c.label, selectedTransport, note: c.note));
+      } else if (c.label.startsWith('Buffer')) {
+        costs.add(CostLine(c.label, c.amount + delta * 0.08, note: c.note));
+      } else {
+        costs.add(c);
+      }
+    }
+    final total = costs.fold<double>(0, (sum, c) => sum + c.amount);
+    return TripPlan(
+      request: plan.request,
+      legs: legs,
+      hotels: plan.hotels,
+      distanceKm: plan.distanceKm,
+      costs: costs,
+      total: total,
+      itinerary: plan.itinerary,
+      tips: plan.tips,
+      seasonNote: plan.seasonNote,
+      liveDistance: plan.liveDistance,
+    );
+  }
+
+  void _selectOption(int legIndex, int optionIndex) {
+    if (legIndex < 0 ||
+        legIndex >= _selected.length ||
+        _selected[legIndex] == optionIndex) {
+      return;
+    }
+    setState(() => _selected[legIndex] = optionIndex);
+    final mode = plan.legs[legIndex].options[optionIndex].mode;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '$mode select ho gaya — naya total ${money(_adjustedPlan.total)}',
+        ),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +322,9 @@ class ResultScreen extends StatelessWidget {
             label: 'Kharche',
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => ExpensesScreen(plan: plan)),
+              MaterialPageRoute(
+                builder: (_) => ExpensesScreen(plan: _adjustedPlan),
+              ),
             ),
           ),
         ),
@@ -277,16 +374,19 @@ class ResultScreen extends StatelessWidget {
 
   // ---------------------------------------------------------------- transport
   String _transportSubtitle() {
-    if (plan.legs.length <= 1) return 'Sab options, kharcha aur rasta';
-    return '${plan.legs.length} leg — har journey ka alag plan';
+    if (plan.legs.length <= 1) {
+      return 'Kisi card par tap karo — wahi transport select hoga';
+    }
+    return '${plan.legs.length} leg — har leg ke liye apna transport chuno';
   }
 
   List<Widget> _allLegs(BuildContext context) {
     final widgets = <Widget>[];
-    for (final leg in plan.legs) {
+    for (var legIndex = 0; legIndex < plan.legs.length; legIndex++) {
+      final leg = plan.legs[legIndex];
       widgets.add(_legHeader(leg));
       for (var i = 0; i < leg.options.length; i++) {
-        widgets.add(_optionCard(context, leg, i));
+        widgets.add(_optionCard(context, leg, legIndex, i));
       }
     }
     return widgets;
@@ -325,22 +425,33 @@ class ResultScreen extends StatelessWidget {
     );
   }
 
-  Widget _optionCard(BuildContext context, PlanLeg leg, int index) {
+  Widget _optionCard(
+    BuildContext context,
+    PlanLeg leg,
+    int legIndex,
+    int index,
+  ) {
     final option = leg.options[index];
     final isBest = index == leg.recommendedIndex;
+    final isSelected =
+        legIndex < _selected.length && _selected[legIndex] == index;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isBest ? kBrand : kLine,
-          width: isBest ? 1.6 : 1,
+          color: isSelected ? kBrand : kLine,
+          width: isSelected ? 2 : 1,
         ),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
+          key: ValueKey('opt-$legIndex-$index'),
+          onExpansionChanged: (expanded) {
+            if (expanded) _selectOption(legIndex, index);
+          },
           tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
           shape: const Border(),
@@ -350,7 +461,7 @@ class ResultScreen extends StatelessWidget {
             height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isBest ? const Color(0xFFE8F3EE) : kCream,
+              color: isSelected ? const Color(0xFFE8F3EE) : kCream,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(option.emoji, style: const TextStyle(fontSize: 20)),
@@ -385,6 +496,23 @@ class ResultScreen extends StatelessWidget {
                   ),
                 ),
               ],
+              if (isSelected) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: kAccent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    '✓ Chuna gaya',
+                    style: TextStyle(color: Colors.white, fontSize: 10),
+                  ),
+                ),
+              ],
             ],
           ),
           subtitle: Padding(
@@ -395,6 +523,29 @@ class ResultScreen extends StatelessWidget {
             ),
           ),
           children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SizedBox(
+                width: double.infinity,
+                height: 42,
+                child: FilledButton.icon(
+                  onPressed: isSelected
+                      ? null
+                      : () => _selectOption(legIndex, index),
+                  icon: Icon(
+                    isSelected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 17,
+                  ),
+                  label: Text(
+                    isSelected
+                        ? 'Ye transport chuna gaya hai'
+                        : 'Ye transport chuno',
+                  ),
+                ),
+              ),
+            ),
             ...option.steps.map(
               (step) => Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -623,7 +774,8 @@ class ResultScreen extends StatelessWidget {
 
   // ------------------------------------------------------------------ budget
   Widget _budgetCard() {
-    final maxCost = plan.costs.fold<double>(1, (m, c) {
+    final adjusted = _adjustedPlan;
+    final maxCost = adjusted.costs.fold<double>(1, (m, c) {
       return c.amount > m ? c.amount : m;
     });
     return Container(
@@ -649,7 +801,7 @@ class ResultScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      money(plan.total),
+                      money(adjusted.total),
                       style: const TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
@@ -675,7 +827,7 @@ class ResultScreen extends StatelessWidget {
                       style: TextStyle(fontSize: 10, color: kMuted),
                     ),
                     Text(
-                      money(plan.perPerson),
+                      money(adjusted.perPerson),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -687,7 +839,7 @@ class ResultScreen extends StatelessWidget {
             ],
           ),
           const Divider(height: 24),
-          ...plan.costs.map((cost) {
+          ...adjusted.costs.map((cost) {
             final fraction = (cost.amount / maxCost).clamp(0.0, 1.0).toDouble();
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -938,7 +1090,7 @@ class ResultScreen extends StatelessWidget {
       ),
     );
     try {
-      await PdfService.share(plan);
+      await PdfService.share(_adjustedPlan);
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(
@@ -950,6 +1102,7 @@ class ResultScreen extends StatelessWidget {
   }
 
   Future<void> _copyPlan(BuildContext context) async {
+    final adjusted = _adjustedPlan;
     final buffer = StringBuffer()
       ..writeln('SAFAR — TRIP PLAN')
       ..writeln(plan.routeLabel)
@@ -959,7 +1112,7 @@ class ResultScreen extends StatelessWidget {
       ..writeln('Distance: ${plan.distanceKm.round()} km')
       ..writeln()
       ..writeln('KAISE PAHUNCHEIN:');
-    for (final leg in plan.legs) {
+    for (final leg in adjusted.legs) {
       buffer
         ..writeln('${leg.title} (${leg.distanceKm.round()} km)')
         ..writeln(
@@ -982,12 +1135,12 @@ class ResultScreen extends StatelessWidget {
     buffer
       ..writeln()
       ..writeln('KHARCHA:');
-    for (final cost in plan.costs) {
+    for (final cost in adjusted.costs) {
       buffer.writeln('- ${cost.label}: ${money(cost.amount)}');
     }
     buffer
       ..writeln(
-        'TOTAL: ${money(plan.total)} (per person ${money(plan.perPerson)})',
+        'TOTAL: ${money(adjusted.total)} (per person ${money(adjusted.perPerson)})',
       )
       ..writeln()
       ..writeln('DIN-WISE PLAN:');
