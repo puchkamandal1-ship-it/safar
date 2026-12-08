@@ -632,7 +632,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 'Popular:',
                 style: TextStyle(fontSize: 11, color: kMuted),
               ),
-              ...['Goa', 'Jaipur', 'Manali', 'Udaipur', 'Rishikesh', 'Leh'].map(
+              ...[
+                'Goa',
+                'Jaipur',
+                'Manali',
+                'Udaipur',
+                'Rishikesh',
+                'Leh',
+                'Raipur',
+              ].map(
                 (name) => _chip(
                   name,
                   selected: false,

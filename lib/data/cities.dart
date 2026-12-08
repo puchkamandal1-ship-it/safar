@@ -390,6 +390,7 @@ const Map<String, CityInfo> kCities = {
     'Khambhalida Caves',
   ]),
   'raipur': CityInfo('Raipur', 21.2514, 81.6296, 2, [
+    'Marine Drive (Telibandha)',
     'Mahant Ghasidas Museum',
     'Nandan Van',
     'Chitrakote Falls',

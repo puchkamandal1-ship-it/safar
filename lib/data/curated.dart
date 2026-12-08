@@ -195,6 +195,14 @@ const List<CuratedDestination> kDestinations = [
     scene: SceneKind.desert,
     days: 3,
   ),
+  CuratedDestination(
+    city: 'Raipur',
+    category: 'Nature',
+    tagline: 'Chhattisgarh ki rajdhani, jharne aur hariyaali.',
+    emoji: '🏞️',
+    scene: SceneKind.backwater,
+    days: 3,
+  ),
 ];
 
 const List<CuratedTrip> kTrips = [
