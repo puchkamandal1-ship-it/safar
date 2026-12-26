@@ -2182,6 +2182,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          const Text(
+            'Developed by Rahul',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: kMuted,
+            ),
+          ),
         ],
       ),
     );
